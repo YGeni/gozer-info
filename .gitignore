@@ -15,6 +15,7 @@ pnpm-debug.log*
 *.out
 bin/
 vendor/
+admin/tmp/
 
 # 日志
 *.log

@@ -1,0 +1,26 @@
+syntax = "v1"
+
+type ArticleCreateReq {
+    Title       string `json:"title" validate:"required"`
+    Description string `json:"desc"`
+    Pic         string `json:"pic"`
+    Content     string `json:"content" validate:"required"`
+}
+
+@server(
+    group: article
+    prefix: /api/article
+)
+service admin-api {
+    @handler GetArticle
+    get /:id (IdReq) returns (CommonResponse)
+
+    @handler CreateArticle
+    post /add (ArticleCreateReq) returns (CommonResponse)
+
+    @handler UpdateArticle
+    put /edit (ArticleCreateReq) returns (CommonResponse)
+
+    @handler DeleteArticle
+    delete /:id (IdReq) returns (CommonResponse)
+}

@@ -1,0 +1,26 @@
+syntax = "v1"
+
+// ========== 轮播图模块 ==========
+type FocusCreateReq {
+    Title    string `json:"title" validate:"required"`
+    Pic      string `json:"pic" validate:"required"`
+    Link     string `json:"link"`
+    Position int    `json:"position"`
+}
+@server(
+    group: focus
+    prefix: /api/focus
+)
+service admin-api {
+    @handler GetFocus
+    get /:id (IdReq) returns (CommonResponse)
+
+    @handler CreateFocus
+    post /addFocus (FocusCreateReq) returns (CommonResponse)
+
+    @handler UpdateFocus
+    put /edit (FocusCreateReq) returns (CommonResponse)
+
+    @handler DeleteFocus
+    delete /:id (IdReq) returns (CommonResponse)
+}

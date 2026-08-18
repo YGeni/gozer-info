@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+
+# Node / Vue
+node_modules/
+dist/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.local
+
+# Go
+*.exe
+*.test
+*.out
+bin/
+vendor/
+
+# 日志
+*.log

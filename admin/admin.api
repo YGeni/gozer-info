@@ -1,0 +1,35 @@
+syntax = "v1"
+
+import "./api/auth.api"
+import "./api/focus.api"
+import "./api/article.api"
+import "./api/user.api"
+
+//omitempty 标签在 JSON 序列化可以为空
+//optional 标签在 接收数据的时候可以为空
+// 返回值
+type CommonResponse {
+	Code    int         `json:"code"`
+	Message string      `json:"message,omitempty"`
+	Data    interface{} `json:"data,omitempty"`
+	Success bool        `json:"success"`
+}
+
+// 全局通用id参数 【只在这里定义一次！所有子文件共享】
+type IdReq {
+	Id int64 `path:"id" validate:"required"`
+}
+
+type UserCreateReq {
+	Username string `json:"username" validate:"required"`
+	Password string `json:"password" validate:"required"`
+}
+
+type LoginResp {
+	Token string `json:"token"`
+	UserName string `json:"username"`
+}
+
+type ChangePasswordReq {
+	Password string `json:"password" validate:"required"`
+}

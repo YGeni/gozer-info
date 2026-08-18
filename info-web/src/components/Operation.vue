@@ -1,0 +1,1299 @@
+<template>
+  <div class="op-page">
+    <!-- 背景光斑 -->
+    <div class="bg-shapes">
+      <div class="shape s1"></div>
+      <div class="shape s2"></div>
+      <div class="shape s3"></div>
+      <div class="grid-overlay"></div>
+    </div>
+
+    <div class="op-container">
+      <!-- ========== 顶部栏 ========== -->
+      <header class="op-header">
+        <div class="header-left">
+          <div class="logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
+          </div>
+          <div class="title-wrap">
+            <h1>新闻资讯管理</h1>
+            <p>News Management Center</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="stat-card">
+            <span class="stat-num">{{ filteredList.length }}</span>
+            <span class="stat-label">资讯总数</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-num">{{ publishedCount }}</span>
+            <span class="stat-label">已发布</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- ========== 工具栏 ========== -->
+      <div class="toolbar">
+        <div class="search-wrap" :class="{ 'is-focused': searchFocused }">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            v-model="keyword"
+            type="text"
+            placeholder="搜索标题 / 摘要"
+            @focus="searchFocused = true"
+            @blur="searchFocused = false"
+          />
+        </div>
+        <button class="add-btn" type="button" @click="openCreate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          新增资讯
+        </button>
+      </div>
+
+      <!-- ========== 新闻列表 ========== -->
+      <transition name="fade">
+        <div v-if="filteredList.length" class="news-list">
+          <article
+            v-for="item in filteredList"
+            :key="item.id"
+            class="news-card"
+          >
+            <div class="card-cover" :style="coverStyle(item)">
+              <span class="cover-tag">{{ item.published ? '已发布' : '草稿' }}</span>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title" @click="openDetail(item)">{{ item.title }}</h3>
+              <p class="card-desc">{{ item.desc || '暂无摘要' }}</p>
+              <div class="card-meta">
+                <span class="meta-time">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  {{ item.time }}
+                </span>
+              </div>
+              <div class="card-actions">
+                <button class="act-btn view" type="button" @click="openDetail(item)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  查看
+                </button>
+                <button class="act-btn edit" type="button" @click="openEdit(item)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                  </svg>
+                  编辑
+                </button>
+                <button class="act-btn del" type="button" @click="openDelete(item)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  </svg>
+                  删除
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- 空状态 -->
+        <div v-else class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+          <p>{{ keyword ? '没有找到匹配的资讯' : '暂无资讯，点击"新增资讯"开始创建' }}</p>
+        </div>
+      </transition>
+
+      <!-- ========== 底部同步提示 ========== -->
+      <p class="sync-tip">
+        <span class="dot"></span>
+        数据保存于本地演示缓存，后端 article 接口待实现后自动同步
+      </p>
+    </div>
+
+    <!-- ========== 新增 / 编辑弹窗 ========== -->
+    <transition name="modal">
+      <div v-if="formModal.visible" class="modal-mask" @click.self="closeForm">
+        <div class="modal-panel form-panel">
+          <div class="modal-header">
+            <h2>{{ formModal.isEdit ? '编辑资讯' : '新增资讯' }}</h2>
+            <button class="modal-close" type="button" @click="closeForm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <form class="modal-body" @submit.prevent="handleSave">
+            <div class="form-field">
+              <label for="f-title">标题 <em>*</em></label>
+              <input
+                id="f-title"
+                v-model="form.title"
+                type="text"
+                maxlength="50"
+                placeholder="请输入资讯标题"
+                :class="{ 'is-error': errors.title }"
+                @input="errors.title = ''"
+              />
+              <p v-if="errors.title" class="field-error">{{ errors.title }}</p>
+            </div>
+
+            <div class="form-field">
+              <label for="f-pic">封面图 URL</label>
+              <input
+                id="f-pic"
+                v-model="form.pic"
+                type="text"
+                placeholder="可选，留空将使用默认封面"
+                @input="errors.pic = ''"
+              />
+              <p v-if="errors.pic" class="field-error">{{ errors.pic }}</p>
+            </div>
+
+            <div class="form-field">
+              <label for="f-desc">摘要</label>
+              <textarea
+                id="f-desc"
+                v-model="form.desc"
+                rows="2"
+                maxlength="100"
+                placeholder="一句话概括资讯内容（可选）"
+                @input="errors.desc = ''"
+              ></textarea>
+              <p v-if="errors.desc" class="field-error">{{ errors.desc }}</p>
+            </div>
+
+            <div class="form-field">
+              <label for="f-content">正文 <em>*</em></label>
+              <textarea
+                id="f-content"
+                v-model="form.content"
+                rows="5"
+                placeholder="请输入资讯正文内容"
+                :class="{ 'is-error': errors.content }"
+                @input="errors.content = ''"
+              ></textarea>
+              <p v-if="errors.content" class="field-error">{{ errors.content }}</p>
+            </div>
+
+            <div class="form-footer">
+              <button class="btn-cancel" type="button" @click="closeForm">取消</button>
+              <button class="btn-save" type="submit" :disabled="saving">
+                <span v-if="saving" class="spinner"></span>
+                {{ saving ? '保存中...' : '保存' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </transition>
+
+    <!-- ========== 详情弹窗 ========== -->
+    <transition name="modal">
+      <div v-if="detailModal.visible" class="modal-mask" @click.self="detailModal.visible = false">
+        <div class="modal-panel detail-panel">
+          <div class="modal-header">
+            <h2>资讯详情</h2>
+            <button class="modal-close" type="button" @click="detailModal.visible = false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <div v-if="detailModal.item" class="detail-body">
+            <div class="detail-cover" :style="coverStyle(detailModal.item)"></div>
+            <h3 class="detail-title">{{ detailModal.item.title }}</h3>
+            <p class="detail-meta">{{ detailModal.item.time }}</p>
+            <p class="detail-desc">{{ detailModal.item.desc || '暂无摘要' }}</p>
+            <div class="detail-content">{{ detailModal.item.content }}</div>
+          </div>
+        </div>
+      </div>
+    </transition>
+
+    <!-- ========== 删除确认弹窗 ========== -->
+    <transition name="modal">
+      <div v-if="deleteModal.visible" class="modal-mask" @click.self="deleteModal.visible = false">
+        <div class="modal-panel confirm-panel">
+          <div class="confirm-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <h2>确认删除</h2>
+          <p>确定要删除资讯「{{ deleteModal.item ? deleteModal.item.title : '' }}」吗？此操作不可撤销。</p>
+          <div class="confirm-actions">
+            <button class="btn-cancel" type="button" @click="deleteModal.visible = false">取消</button>
+            <button class="btn-danger" type="button" :disabled="deleting" @click="handleDelete">
+              {{ deleting ? '删除中...' : '确认删除' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </transition>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, computed } from 'vue'
+import { addArticle, editArticle, delArticle } from '@/api/article'
+
+// ========== 本地数据（后端 list 接口未实现，先本地维护） ==========
+const newsList = ref([
+  {
+    id: 1,
+    title: 'Go-Zero 微服务框架发布 1.7 版本',
+    desc: '新版本优化了服务治理能力，提升整体性能与稳定性。',
+    content:
+      'Go-Zero 微服务框架正式发布 1.7 版本。本次更新主要优化了服务治理、链路追踪与日志采集能力，同时修复了多个已知问题，整体性能得到显著提升，欢迎开发者升级体验。',
+    pic: '',
+    time: '2026-08-15 10:24',
+    published: true
+  },
+  {
+    id: 2,
+    title: '前端工程化实践：Vue3 + Vite 构建优化',
+    desc: '从构建速度、包体积、开发体验三个维度分享优化实践。',
+    content:
+      '本文从构建速度、包体积与开发体验三个维度，分享了 Vue3 + Vite 项目的工程化优化实践，包括依赖预构建、路由懒加载、按需引入等常用手段，帮助团队提升研发效率。',
+    pic: '',
+    time: '2026-08-14 16:40',
+    published: true
+  },
+  {
+    id: 3,
+    title: '数据库索引优化最佳实践',
+    desc: '浅谈 MySQL 索引设计原则与常见误区。',
+    content:
+      '索引是数据库性能优化的核心手段之一。本文浅谈 MySQL 索引设计的基本原则，包括最左前缀、覆盖索引、索引下推等概念，并列举了几种常见的索引误用场景。',
+    pic: '',
+    time: '2026-08-12 09:15',
+    published: false
+  }
+])
+
+// ========== 搜索 ==========
+const keyword = ref('')
+const searchFocused = ref(false)
+
+const filteredList = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  if (!kw) return newsList.value
+  return newsList.value.filter(
+    item => item.title.toLowerCase().includes(kw) || (item.desc || '').toLowerCase().includes(kw)
+  )
+})
+
+const publishedCount = computed(() => newsList.value.filter(item => item.published).length)
+
+// ========== 封面：有图用图，无图用渐变色 ==========
+const COVER_GRADIENTS = [
+  'linear-gradient(135deg, #00e5ff, #7c3aed)',
+  'linear-gradient(135deg, #7c3aed, #ec4899)',
+  'linear-gradient(135deg, #f59e0b, #ef4444)',
+  'linear-gradient(135deg, #10b981, #00e5ff)',
+  'linear-gradient(135deg, #ec4899, #f59e0b)'
+]
+
+function coverStyle(item) {
+  if (item.pic) return { backgroundImage: `url(${item.pic})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+  const g = COVER_GRADIENTS[(item.id || 0) % COVER_GRADIENTS.length]
+  return {
+    background: g,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center'
+  }
+}
+
+// ========== 新增 / 编辑 ==========
+const formModal = reactive({
+  visible: false,
+  isEdit: false,
+  editingId: null
+})
+
+const form = reactive({
+  title: '',
+  pic: '',
+  desc: '',
+  content: ''
+})
+
+const errors = reactive({
+  title: '',
+  pic: '',
+  desc: '',
+  content: ''
+})
+
+const saving = ref(false)
+
+function resetForm() {
+  form.title = ''
+  form.pic = ''
+  form.desc = ''
+  form.content = ''
+  errors.title = ''
+  errors.pic = ''
+  errors.desc = ''
+  errors.content = ''
+}
+
+function openCreate() {
+  resetForm()
+  formModal.isEdit = false
+  formModal.editingId = null
+  formModal.visible = true
+}
+
+function openEdit(item) {
+  resetForm()
+  formModal.isEdit = true
+  formModal.editingId = item.id
+  form.title = item.title
+  form.pic = item.pic || ''
+  form.desc = item.desc || ''
+  form.content = item.content
+  formModal.visible = true
+}
+
+function closeForm() {
+  if (saving.value) return
+  formModal.visible = false
+}
+
+function now() {
+  const d = new Date()
+  const p = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+async function handleSave() {
+  if (saving.value) return
+  // 校验
+  errors.title = form.title.trim() ? '' : '请输入标题'
+  errors.pic = form.pic && !/^https?:\/\//.test(form.pic.trim()) ? '图片地址需以 http(s):// 开头' : ''
+  errors.desc = form.desc.length > 100 ? '摘要不能超过 100 字' : ''
+  errors.content = form.content.trim() ? '' : '请输入正文内容'
+  if (errors.title || errors.pic || errors.desc || errors.content) return
+
+  saving.value = true
+  const payload = {
+    title: form.title.trim(),
+    pic: form.pic.trim(),
+    desc: form.desc.trim(),
+    content: form.content.trim()
+  }
+
+  // 调后端接口（后端未实现时 catch 兜底，不阻断本地演示）
+  const apiCall = formModal.isEdit ? editArticle({ ...payload, id: formModal.editingId }) : addArticle(payload)
+  try {
+    await apiCall
+  } catch (e) {
+    // 后端接口未实现时忽略，本地数据照常更新
+  }
+
+  if (formModal.isEdit) {
+    const target = newsList.value.find(item => item.id === formModal.editingId)
+    if (target) {
+      target.title = payload.title
+      target.pic = payload.pic
+      target.desc = payload.desc
+      target.content = payload.content
+    }
+  } else {
+    newsList.value.unshift({
+      id: Date.now(),
+      ...payload,
+      time: now(),
+      published: false
+    })
+  }
+  saving.value = false
+  formModal.visible = false
+}
+
+// ========== 详情 ==========
+const detailModal = reactive({
+  visible: false,
+  item: null
+})
+
+function openDetail(item) {
+  detailModal.item = item
+  detailModal.visible = true
+}
+
+// ========== 删除 ==========
+const deleteModal = reactive({
+  visible: false,
+  item: null
+})
+
+const deleting = ref(false)
+
+function openDelete(item) {
+  deleteModal.item = item
+  deleteModal.visible = true
+}
+
+async function handleDelete() {
+  if (deleting.value || !deleteModal.item) return
+  deleting.value = true
+  try {
+    await delArticle(deleteModal.item.id)
+  } catch (e) {
+    // 后端接口未实现时忽略，本地数据照常更新
+  }
+  newsList.value = newsList.value.filter(item => item.id !== deleteModal.item.id)
+  deleting.value = false
+  deleteModal.visible = false
+}
+</script>
+
+<style scoped>
+* {
+  box-sizing: border-box;
+}
+
+.op-page {
+  position: relative;
+  min-height: 100vh;
+  padding: 32px 20px 60px;
+  overflow-x: hidden;
+  font-family: 'Avenir', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+}
+
+/* ========== 背景光斑 ========== */
+.bg-shapes {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.shape {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.5;
+  animation: float-shape 16s ease-in-out infinite alternate;
+}
+
+.s1 {
+  width: 420px;
+  height: 420px;
+  top: -120px;
+  left: -100px;
+  background: radial-gradient(circle, rgba(0, 229, 255, 0.7), transparent 70%);
+}
+
+.s2 {
+  width: 380px;
+  height: 380px;
+  top: 20%;
+  right: -140px;
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.75), transparent 70%);
+  animation-delay: -4s;
+}
+
+.s3 {
+  width: 460px;
+  height: 460px;
+  bottom: -180px;
+  left: 30%;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.6), transparent 70%);
+  animation-delay: -8s;
+}
+
+@keyframes float-shape {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    transform: translate(40px, -50px) scale(1.15);
+  }
+}
+
+.grid-overlay {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.9), transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.9), transparent 75%);
+}
+
+/* ========== 容器 ========== */
+.op-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* ========== 顶部栏 ========== */
+.op-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+  animation: header-in 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes header-in {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo {
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(135deg, #00e5ff, #7c3aed 55%, #ec4899);
+  box-shadow: 0 10px 30px rgba(124, 58, 237, 0.45);
+  animation: logo-float 3s ease-in-out infinite;
+}
+
+.logo svg {
+  width: 26px;
+  height: 26px;
+}
+
+@keyframes logo-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.title-wrap h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 1px;
+}
+
+.title-wrap p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.header-right {
+  display: flex;
+  gap: 14px;
+}
+
+.stat-card {
+  min-width: 100px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+}
+
+.stat-num {
+  display: block;
+  font-size: 22px;
+  font-weight: 700;
+  color: #00e5ff;
+  text-shadow: 0 0 18px rgba(0, 229, 255, 0.5);
+}
+
+.stat-label {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ========== 工具栏 ========== */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.search-wrap {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 240px;
+  max-width: 420px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: all 0.3s ease;
+}
+
+.search-wrap.is-focused {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(0, 229, 255, 0.8);
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.15);
+}
+
+.search-wrap svg {
+  width: 17px;
+  height: 17px;
+  margin-left: 14px;
+  color: rgba(255, 255, 255, 0.4);
+  flex-shrink: 0;
+}
+
+.search-wrap input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+}
+
+.search-wrap input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(120deg, #00e5ff, #7c3aed 50%, #ec4899);
+  background-size: 220% 100%;
+  background-position: 0% 0%;
+  box-shadow: 0 10px 28px rgba(124, 58, 237, 0.4);
+  transition: background-position 0.5s ease, transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.add-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.add-btn:hover {
+  background-position: 100% 0%;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(124, 58, 237, 0.55);
+}
+
+.add-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* ========== 新闻列表 ========== */
+.news-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.news-card {
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  animation: card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.news-card:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.news-card:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.news-card:nth-child(4) {
+  animation-delay: 0.24s;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.news-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(0, 229, 255, 0.4);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 229, 255, 0.08);
+}
+
+.card-cover {
+  position: relative;
+  height: 150px;
+}
+
+.cover-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.card-body {
+  padding: 16px 18px 18px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #fff;
+  cursor: pointer;
+  transition: color 0.3s ease;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-title:hover {
+  color: #00e5ff;
+}
+
+.card-desc {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.55);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-meta {
+  margin-top: 12px;
+}
+
+.meta-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.meta-time svg {
+  width: 14px;
+  height: 14px;
+}
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 9px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.act-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.act-btn.view:hover {
+  color: #00e5ff;
+  border-color: rgba(0, 229, 255, 0.6);
+  background: rgba(0, 229, 255, 0.1);
+}
+
+.act-btn.edit:hover {
+  color: #7c3aed;
+  border-color: rgba(124, 58, 237, 0.6);
+  background: rgba(124, 58, 237, 0.1);
+}
+
+.act-btn.del:hover {
+  color: #ff8fa3;
+  border-color: rgba(236, 72, 153, 0.6);
+  background: rgba(236, 72, 153, 0.1);
+}
+
+/* ========== 空状态 ========== */
+.empty-state {
+  padding: 80px 20px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.empty-state svg {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 16px;
+  opacity: 0.4;
+}
+
+.empty-state p {
+  font-size: 14px;
+}
+
+/* ========== 同步提示 ========== */
+.sync-tip {
+  margin-top: 28px;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.sync-tip .dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+  vertical-align: middle;
+}
+
+/* ========== 弹窗通用 ========== */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 8, 25, 0.65);
+  backdrop-filter: blur(6px);
+}
+
+.modal-panel {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: rgba(30, 27, 58, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  animation: modal-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #fff;
+}
+
+.modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 9px;
+  color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.modal-close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.modal-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ========== 表单弹窗 ========== */
+.modal-body {
+  padding: 22px 24px 24px;
+}
+
+.form-field {
+  margin-bottom: 18px;
+}
+
+.form-field label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.form-field label em {
+  color: #ff8fa3;
+  font-style: normal;
+}
+
+.form-field input,
+.form-field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  resize: vertical;
+  transition: all 0.3s ease;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+  border-color: rgba(0, 229, 255, 0.8);
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.15);
+}
+
+.form-field input::placeholder,
+.form-field textarea::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.form-field input.is-error,
+.form-field textarea.is-error {
+  border-color: rgba(236, 72, 153, 0.8);
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.15);
+}
+
+.field-error {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  color: #ff8fa3;
+}
+
+.form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.btn-cancel {
+  padding: 11px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 11px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.btn-cancel:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.btn-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 28px;
+  border: none;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(120deg, #00e5ff, #7c3aed);
+  box-shadow: 0 8px 22px rgba(124, 58, 237, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.btn-save:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(124, 58, 237, 0.55);
+}
+
+.btn-save:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ========== 详情弹窗 ========== */
+.detail-panel {
+  max-width: 640px;
+}
+
+.detail-body {
+  padding: 20px 24px 28px;
+}
+
+.detail-cover {
+  height: 180px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.4;
+}
+
+.detail-meta {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.detail-desc {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.05);
+  border-left: 3px solid #00e5ff;
+}
+
+.detail-content {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.9;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: pre-wrap;
+}
+
+/* ========== 删除确认 ========== */
+.confirm-panel {
+  max-width: 400px;
+  padding: 32px 30px 28px;
+  text-align: center;
+}
+
+.confirm-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  color: #ff8fa3;
+  background: rgba(236, 72, 153, 0.15);
+  border: 1px solid rgba(236, 72, 153, 0.35);
+}
+
+.confirm-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.confirm-panel h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #fff;
+}
+
+.confirm-panel p {
+  margin: 12px 0 24px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.btn-danger {
+  padding: 11px 26px;
+  border: none;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(120deg, #ec4899, #ef4444);
+  box-shadow: 0 8px 22px rgba(236, 72, 153, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.btn-danger:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(236, 72, 153, 0.55);
+}
+
+.btn-danger:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* ========== 过渡 ========== */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.modal-enter-active,
+.modal-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
+
+/* ========== 响应式 ========== */
+@media (max-width: 720px) {
+  .op-container {
+    padding: 0;
+  }
+
+  .header-right {
+    width: 100%;
+  }
+
+  .stat-card {
+    flex: 1;
+  }
+
+  .news-list {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-wrap {
+    max-width: none;
+  }
+}
+</style>

@@ -1,0 +1,20 @@
+syntax = "v1"
+
+// ========== 登录模块 ==========
+type LoginReq {
+    Username string `json:"username" validate:"required"`
+    Password string `json:"password" validate:"required"`
+}
+type LoginRespData {
+    Token string `json:"token"`
+}
+
+@server(
+    group: auth
+    prefix: /api/auth
+)
+service admin-api {
+    // 登录接口，不需要token校验
+    @handler Login
+    post /login (LoginReq) returns (CommonResponse)
+}

@@ -1,0 +1,29 @@
+syntax = "v1"
+
+@server(
+    group: user
+    prefix: /api/user
+    )
+service admin-api {
+    @handler CreateUser
+    post /add (UserCreateReq) returns (CommonResponse)
+}
+
+@server(
+    group: user
+    prefix: /api/user
+    jwt: Auth
+)
+service admin-api {
+    @handler GetUser
+    get /:id (IdReq) returns (CommonResponse)
+
+    @handler EditUser
+    put /edit (UserCreateReq) returns (CommonResponse)
+
+    @handler DeleteUser
+    delete /:id (IdReq) returns (CommonResponse)
+
+    @handler ChangePassword
+    put /change-password (ChangePasswordReq) returns (CommonResponse)
+}

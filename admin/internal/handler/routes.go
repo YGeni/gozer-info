@@ -86,6 +86,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Path:    "/add",
 				Handler: user.CreateUserHandler(serverCtx),
 			},
+			{
+				Method:  http.MethodPut,
+				Path:    "/change-password",
+				Handler: user.ChangePasswordHandler(serverCtx),
+			},
 		},
 		rest.WithPrefix("/api/user"),
 	)
@@ -101,11 +106,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Method:  http.MethodDelete,
 				Path:    "/:id",
 				Handler: user.DeleteUserHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPut,
-				Path:    "/change-password",
-				Handler: user.ChangePasswordHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodPut,

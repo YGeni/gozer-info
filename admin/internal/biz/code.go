@@ -11,7 +11,7 @@ var (
 	UserNotLogin                = NewError(10005, "用户未登录")
 	UserNotExistOrPasswordError = NewError(10006, "用户不存在或密码错误")
 	UserExist                   = NewError(10007, "用户已存在")
-	NotNull                     = NewError(10008, "用户名和密码不能为空")
+	NotNull                     = NewError(10008, "账户和密码不能为空")
 	FindError                   = NewError(10009, "查询用户失败")
 	RegisterFail                = NewError(10010, "注册失败")
 	PasswordError               = NewError(10011, "用户名或密码错误")

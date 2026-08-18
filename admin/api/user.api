@@ -7,6 +7,9 @@ syntax = "v1"
 service admin-api {
     @handler CreateUser
     post /add (UserCreateReq) returns (CommonResponse)
+
+    @handler ChangePassword
+    put /change-password (ChangePasswordReq) returns (CommonResponse)
 }
 
 @server(
@@ -23,7 +26,4 @@ service admin-api {
 
     @handler DeleteUser
     delete /:id (IdReq) returns (CommonResponse)
-
-    @handler ChangePassword
-    put /change-password (ChangePasswordReq) returns (CommonResponse)
 }

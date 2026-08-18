@@ -24,7 +24,7 @@
           </div>
         </div>
         <div class="header-right">
-          <div class="user-info">
+          <div class="user-info" @click.stop="toggleMenu">
             <span class="user-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -32,6 +32,29 @@
               </svg>
             </span>
             <span class="user-name">欢迎，{{ username }}</span>
+            <svg class="caret" :class="{ rotated: menuOpen }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            <transition name="dropdown">
+              <div v-if="menuOpen" class="user-menu" @click.stop>
+                <button class="menu-item" type="button" @click="openChangePwd">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                  修改密码
+                </button>
+                <div class="menu-divider"></div>
+                <button class="menu-item danger" type="button" @click="handleLogout">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                  </svg>
+                  退出登录
+                </button>
+              </div>
+            </transition>
           </div>
           <div class="stat-card">
             <span class="stat-num">{{ filteredList.length }}</span>
@@ -259,13 +282,88 @@
         </div>
       </div>
     </transition>
+
+    <!-- ========== 修改密码弹窗 ========== -->
+    <transition name="modal">
+      <div v-if="pwdModal.visible" class="modal-mask" @click.self="closePwdModal">
+        <div class="modal-panel form-panel">
+          <div class="modal-header">
+            <h2>修改密码</h2>
+            <button class="modal-close" type="button" @click="closePwdModal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <form class="modal-body" @submit.prevent="handleChangePwd">
+            <div class="form-field">
+              <label for="pwd-new">新密码 <em>*</em></label>
+              <input
+                id="pwd-new"
+                v-model="pwdForm.password"
+                :type="pwdShow ? 'text' : 'password'"
+                placeholder="请输入新密码（至少6位）"
+                autocomplete="new-password"
+                :class="{ 'is-error': pwdErrors.password }"
+                @input="pwdErrors.password = ''"
+              />
+              <p v-if="pwdErrors.password" class="field-error">{{ pwdErrors.password }}</p>
+            </div>
+
+            <div class="form-field">
+              <label for="pwd-confirm">确认新密码 <em>*</em></label>
+              <input
+                id="pwd-confirm"
+                v-model="pwdForm.confirm"
+                :type="pwdShow ? 'text' : 'password'"
+                placeholder="请再次输入新密码"
+                autocomplete="new-password"
+                :class="{ 'is-error': pwdErrors.confirm }"
+                @input="pwdErrors.confirm = ''"
+              />
+              <p v-if="pwdErrors.confirm" class="field-error">{{ pwdErrors.confirm }}</p>
+            </div>
+
+            <div class="form-footer">
+              <button class="btn-cancel" type="button" @click="closePwdModal">取消</button>
+              <button class="btn-save" type="submit" :disabled="pwdSaving">
+                <span v-if="pwdSaving" class="spinner"></span>
+                {{ pwdSaving ? '提交中...' : '确认修改' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </transition>
+
+    <!-- ========== 轻提示 ========== -->
+    <transition name="fade">
+      <div v-if="toast.visible" class="toast" :class="toast.type">
+        <svg v-if="toast.type === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>{{ toast.msg }}</span>
+      </div>
+    </transition>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
 import { addArticle, editArticle, delArticle } from '@/api/article'
-import { getUsername } from '@/utils/auth'
+import { changePassword } from '@/api/user'
+import { getUsername, getAccount, clearLogin } from '@/utils/auth'
+
+const router = useRouter()
 
 // ========== 当前登录用户 ==========
 const username = getUsername() || '游客'
@@ -481,6 +579,87 @@ async function handleDelete() {
   deleting.value = false
   deleteModal.visible = false
 }
+
+// ========== 用户菜单（修改密码 / 退出登录） ==========
+const menuOpen = ref(false)
+
+function onDocClick() {
+  menuOpen.value = false
+}
+
+onMounted(() => document.addEventListener('click', onDocClick))
+onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
+
+function toggleMenu() {
+  menuOpen.value = !menuOpen.value
+}
+
+function handleLogout() {
+  clearLogin()
+  router.push('/')
+}
+
+// ========== 修改密码 ==========
+const pwdModal = reactive({ visible: false })
+const pwdForm = reactive({ password: '', confirm: '' })
+const pwdErrors = reactive({ password: '', confirm: '' })
+const pwdSaving = ref(false)
+const pwdShow = ref(false)
+
+function resetPwdForm() {
+  pwdForm.password = ''
+  pwdForm.confirm = ''
+  pwdErrors.password = ''
+  pwdErrors.confirm = ''
+  pwdShow.value = false
+}
+
+function openChangePwd() {
+  menuOpen.value = false
+  resetPwdForm()
+  pwdModal.visible = true
+}
+
+function closePwdModal() {
+  if (pwdSaving.value) return
+  pwdModal.visible = false
+}
+
+async function handleChangePwd() {
+  if (pwdSaving.value) return
+  pwdErrors.password = pwdForm.password.length >= 6 ? '' : '新密码至少 6 位'
+  pwdErrors.confirm = pwdForm.confirm === pwdForm.password ? '' : '两次输入的密码不一致'
+  if (pwdErrors.password || pwdErrors.confirm) return
+
+  pwdSaving.value = true
+  try {
+    const res = await changePassword({ account: getAccount(), password: pwdForm.password })
+    if (res && res.success) {
+      pwdModal.visible = false
+      showToast('密码修改成功')
+    } else {
+      showToast((res && res.message) || '修改失败，请重试', 'error')
+    }
+  } catch (e) {
+    showToast('网络异常，请稍后重试', 'error')
+  } finally {
+    pwdSaving.value = false
+  }
+}
+
+// ========== 轻提示 ==========
+const toast = reactive({ visible: false, type: 'success', msg: '' })
+let toastTimer = null
+
+function showToast(msg, type = 'success') {
+  toast.msg = msg
+  toast.type = type
+  toast.visible = true
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => {
+    toast.visible = false
+  }, 2600)
+}
 </script>
 
 <style scoped>
@@ -645,14 +824,34 @@ async function handleDelete() {
 }
 
 .user-info {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 16px 7px 8px;
+  padding: 7px 14px 7px 8px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(16px);
+  cursor: pointer;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.user-info:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(0, 229, 255, 0.45);
+}
+
+.caret {
+  width: 14px;
+  height: 14px;
+  color: rgba(255, 255, 255, 0.5);
+  transition: transform 0.3s ease;
+}
+
+.caret.rotated {
+  transform: rotate(180deg);
+  color: #00e5ff;
 }
 
 .user-icon {
@@ -675,6 +874,112 @@ async function handleDelete() {
 .user-name {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.85);
+}
+
+/* ========== 用户下拉菜单 ========== */
+.user-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 180px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(30, 27, 58, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(20px);
+  z-index: 50;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.menu-item svg {
+  width: 15px;
+  height: 15px;
+  color: #00e5ff;
+}
+
+.menu-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.menu-item.danger {
+  color: rgba(255, 143, 163, 0.9);
+}
+
+.menu-item.danger svg {
+  color: #ff8fa3;
+}
+
+.menu-item.danger:hover {
+  background: rgba(236, 72, 153, 0.12);
+  color: #ff8fa3;
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 6px 8px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dropdown-enter-active,
+.dropdown-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: top right;
+}
+
+.dropdown-enter-from,
+.dropdown-leave-to {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+}
+
+/* ========== 轻提示 ========== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 48px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #fff;
+  background: rgba(30, 27, 58, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(16px);
+  transform: translateX(-50%);
+}
+
+.toast svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.toast.success svg {
+  color: #10b981;
+}
+
+.toast.error svg {
+  color: #ff8fa3;
 }
 
 .stat-card {

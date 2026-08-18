@@ -9,3 +9,8 @@ export function login(data) {
 export function register(data) {
   return request.post('/user/add', data)
 }
+
+// 修改密码
+export function changePassword(data) {
+  return request.put('/user/change-password', data)
+}

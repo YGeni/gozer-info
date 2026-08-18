@@ -33,16 +33,18 @@ type IdReq struct {
 }
 
 type LoginReq struct {
-	Username string `json:"username,optional" form:"username,optional" validate:"required"`
+	Account  string `json:"account,optional" form:"account,optional" validate:"required"`
 	Password string `json:"password,optional" form:"password,optional" validate:"required"`
 }
 
 type LoginRespData struct {
 	Token    string `json:"token"`
+	Account  string `json:"account"`
 	Username string `json:"username"`
 }
 
 type UserCreateReq struct {
+	Account  string `json:"account" validate:"required"`
 	Username string `json:"username" validate:"required"`
 	Password string `json:"password" validate:"required"`
 }

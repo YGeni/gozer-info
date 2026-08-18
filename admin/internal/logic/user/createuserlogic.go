@@ -32,13 +32,13 @@ func NewCreateUserLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Create
 
 func (l *CreateUserLogic) CreateUser(req *types.UserCreateReq) (resp *types.CommonResponse, err error) {
 	// 校验必填参数
-	if req.Username == "" || req.Password == "" {
-		return biz.Error(biz.NewError(10008, "用户名和密码不能为空")), nil
+	if req.Account == "" || req.Username == "" || req.Password == "" {
+		return biz.Error(biz.NewError(10008, "账号、昵称和密码不能为空")), nil
 	}
 
-	// 检查用户名是否已存在
+	// 检查账号是否已存在（account 唯一）
 	var count int64
-	if err := l.svcCtx.DB.Model(&model.User{}).Where("username = ?", req.Username).Count(&count).Error; err != nil {
+	if err := l.svcCtx.DB.Model(&model.User{}).Where("account = ?", req.Account).Count(&count).Error; err != nil {
 		logx.Errorf("查询用户失败: %v", err)
 		return biz.Error(biz.FindError), nil
 	}
@@ -49,6 +49,7 @@ func (l *CreateUserLogic) CreateUser(req *types.UserCreateReq) (resp *types.Comm
 	// 密码加盐哈希，避免明文存储
 	hash := sha256.Sum256([]byte("gozero-info-salt:" + req.Password))
 	user := &model.User{
+		Account:  req.Account,
 		Username: req.Username,
 		Password: hex.EncodeToString(hash[:]),
 	}
@@ -58,6 +59,6 @@ func (l *CreateUserLogic) CreateUser(req *types.UserCreateReq) (resp *types.Comm
 		return biz.Error(biz.RegisterFail), nil
 	}
 
-	logx.Infof("用户注册成功: username=%s, id=%d", user.Username, user.ID)
+	logx.Infof("用户注册成功: account=%s, username=%s, id=%d", user.Account, user.Username, user.ID)
 	return biz.Success(user), nil
 }

@@ -265,9 +265,10 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { addArticle, editArticle, delArticle } from '@/api/article'
+import { getUsername } from '@/utils/auth'
 
 // ========== 当前登录用户 ==========
-const username = localStorage.getItem('username') || '游客'
+const username = getUsername() || '游客'
 
 // ========== 本地数据（后端 list 接口未实现，先本地维护） ==========
 const newsList = ref([

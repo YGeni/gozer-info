@@ -37,9 +37,33 @@
       </div>
 
       <form class="register-form" @submit.prevent="handleRegister">
-        <!-- 用户名 -->
+        <!-- 账号 -->
         <div class="field">
-          <label for="username">用户名</label>
+          <label for="account">账号</label>
+          <div class="input-wrap" :class="{ 'is-focused': focused === 'account', 'is-error': errors.account }">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <input
+              id="account"
+              v-model="form.account"
+              type="text"
+              placeholder="请输入登录账号"
+              autocomplete="username"
+              @focus="focused = 'account'"
+              @blur="focused = ''; onBlurValidate('account')"
+              @input="errors.account = ''"
+            />
+          </div>
+          <transition name="fade">
+            <p v-if="errors.account" class="field-error">{{ errors.account }}</p>
+          </transition>
+        </div>
+
+        <!-- 昵称 -->
+        <div class="field">
+          <label for="username">昵称</label>
           <div class="input-wrap" :class="{ 'is-focused': focused === 'username', 'is-error': errors.username }">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -49,8 +73,8 @@
               id="username"
               v-model="form.username"
               type="text"
-              placeholder="请输入用户名"
-              autocomplete="username"
+              placeholder="请输入昵称（展示用）"
+              autocomplete="nickname"
               @focus="focused = 'username'"
               @blur="focused = ''; onBlurValidate('username')"
               @input="errors.username = ''"
@@ -157,6 +181,7 @@ import { register } from '@/api/user'
 
 // 表单数据
 const form = reactive({
+  account: '',
   username: '',
   password: '',
   confirmPassword: ''
@@ -169,21 +194,30 @@ const errorMsg = ref('')
 
 // 字段级错误提示（对应每个输入框下方）
 const errors = reactive({
+  account: '',
   username: '',
   password: '',
   confirmPassword: ''
 })
 
 // 校验规则
-// 用户名：3-20 位，仅允许字母、数字、下划线、中划线
-const USERNAME_REG = /^[a-zA-Z0-9_-]{3,20}$/
+// 账号：3-20 位，仅允许字母、数字、下划线、中划线
+const ACCOUNT_REG = /^[a-zA-Z0-9_-]{3,20}$/
+// 昵称：1-20 位，不能全为空白
 // 密码：6-20 位，必须同时包含大写字母、小写字母、数字，不含空白
 const PASSWORD_REG = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)\S{6,20}$/
 
+function validateAccount() {
+  const v = form.account.trim()
+  if (!v) return '请输入账号'
+  if (!ACCOUNT_REG.test(v)) return '账号需 3-20 位，仅支持字母、数字、下划线、中划线'
+  return ''
+}
+
 function validateUsername() {
   const v = form.username.trim()
-  if (!v) return '请输入用户名'
-  if (!USERNAME_REG.test(v)) return '用户名需 3-20 位，仅支持字母、数字、下划线、中划线'
+  if (!v) return '请输入昵称'
+  if (v.length > 20) return '昵称不能超过 20 个字符'
   return ''
 }
 
@@ -203,7 +237,8 @@ function validateConfirmPassword() {
 
 // 失焦时校验单个字段
 function onBlurValidate(field) {
-  if (field === 'username') errors.username = validateUsername()
+  if (field === 'account') errors.account = validateAccount()
+  else if (field === 'username') errors.username = validateUsername()
   else if (field === 'password') errors.password = validatePassword()
   else errors.confirmPassword = validateConfirmPassword()
 }
@@ -232,16 +267,18 @@ async function handleRegister() {
   // 提交锁：请求进行中直接拒绝后续点击，防止快速连点触发多次请求
   if (loading.value) return
   errorMsg.value = ''
-  // 全量校验：三个字段分别提示
+  // 全量校验：四个字段分别提示
+  errors.account = validateAccount()
   errors.username = validateUsername()
   errors.password = validatePassword()
   errors.confirmPassword = validateConfirmPassword()
-  if (errors.username || errors.password || errors.confirmPassword) {
+  if (errors.account || errors.username || errors.password || errors.confirmPassword) {
     return
   }
   loading.value = true
   try {
     const res = await register({
+      account: form.account.trim(),
       username: form.username.trim(),
       password: form.password
     })

@@ -36,27 +36,27 @@
       </div>
 
       <form class="login-form" @submit.prevent="handleLogin">
-        <!-- 用户名 -->
+        <!-- 账号 -->
         <div class="field">
-          <label for="username">用户名</label>
-          <div class="input-wrap" :class="{ 'is-focused': focused === 'username', 'is-error': errors.username }">
+          <label for="account">账号</label>
+          <div class="input-wrap" :class="{ 'is-focused': focused === 'account', 'is-error': errors.account }">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
             <input
-              id="username"
-              v-model="form.username"
+              id="account"
+              v-model="form.account"
               type="text"
-              placeholder="请输入用户名"
+              placeholder="请输入账号"
               autocomplete="username"
-              @focus="focused = 'username'"
-              @blur="focused = ''; onBlurValidate('username')"
-              @input="errors.username = ''"
+              @focus="focused = 'account'"
+              @blur="focused = ''; onBlurValidate('account')"
+              @input="errors.account = ''"
             />
           </div>
           <transition name="fade">
-            <p v-if="errors.username" class="field-error">{{ errors.username }}</p>
+            <p v-if="errors.account" class="field-error">{{ errors.account }}</p>
           </transition>
         </div>
 
@@ -127,10 +127,11 @@
 import { reactive, ref, onMounted } from 'vue'
 import { login } from '@/api/user'
 import router from '@/router'
+import { setLogin } from '@/utils/auth'
 
 // 表单数据
 const form = reactive({
-  username: '',
+  account: '',
   password: ''
 })
 const focused = ref('')
@@ -141,17 +142,17 @@ const errorMsg = ref('')
 
 // 字段级错误提示（对应每个输入框下方）
 const errors = reactive({
-  username: '',
+  account: '',
   password: ''
 })
 
-// 用户名与注册页保持一致：3-20 位字母/数字/下划线/中划线
-const USERNAME_REG = /^[a-zA-Z0-9_-]{3,20}$/
+// 账号与注册页保持一致：3-20 位字母/数字/下划线/中划线
+const ACCOUNT_REG = /^[a-zA-Z0-9_-]{3,20}$/
 
-function validateUsername() {
-  const v = form.username.trim()
-  if (!v) return '请输入用户名'
-  if (!USERNAME_REG.test(v)) return '用户名格式不正确'
+function validateAccount() {
+  const v = form.account.trim()
+  if (!v) return '请输入账号'
+  if (!ACCOUNT_REG.test(v)) return '账号格式不正确'
   return ''
 }
 
@@ -163,7 +164,7 @@ function validatePassword() {
 
 // 失焦时校验单个字段
 function onBlurValidate(field) {
-  errors[field] = field === 'username' ? validateUsername() : validatePassword()
+  errors[field] = field === 'account' ? validateAccount() : validatePassword()
 }
 
 // 一次性生成 20 个随机粒子（避免输入时重渲染导致粒子位置乱跳）
@@ -189,32 +190,30 @@ async function handleLogin() {
   if (loading.value) return
   errorMsg.value = ''
   // 全量校验：两个字段分别提示
-  errors.username = validateUsername()
+  errors.account = validateAccount()
   errors.password = validatePassword()
-  if (errors.username || errors.password) {
+  if (errors.account || errors.password) {
     return
   }
   loading.value = true
   try {
     const res = await login({
-      username: form.username.trim(),
+      account: form.account.trim(),
       password: form.password
     })
     if (res && res.success) {
       if (res.data && res.data.token) {
-        localStorage.setItem('token', res.data.token)
+        // 保存登录凭证（sessionStorage，关闭浏览器即失效）
+        setLogin(res.data.token, res.data.account, res.data.username)
         if (remember.value) {
-          localStorage.setItem('remember_username', form.username)
+          localStorage.setItem('remember_account', form.account)
         } else {
-          localStorage.removeItem('remember_username')
+          localStorage.removeItem('remember_account')
         }
       }
       errorMsg.value = ''
       // 登录成功后可在此跳转, 例如: router.push('/dashboard')
       alert('登录成功！')
-      //保存token到本地存储，后面接口鉴权要用
-      localStorage.setItem("token", res.data.token)
-      localStorage.setItem("username",res.data.username)
       router.push('/operation')
     } else {
       errorMsg.value = (res && res.message) || '登录失败，请稍后重试'
@@ -226,11 +225,11 @@ async function handleLogin() {
   }
 }
 
-// 记住我：自动回填用户名
+// 记住我：自动回填账号
 onMounted(() => {
-  const saved = localStorage.getItem('remember_username')
+  const saved = localStorage.getItem('remember_account')
   if (saved) {
-    form.username = saved
+    form.account = saved
     remember.value = true
   }
 })

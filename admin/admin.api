@@ -21,6 +21,7 @@ type IdReq {
 }
 
 type UserCreateReq {
+	Account  string `json:"account" validate:"required"`
 	Username string `json:"username" validate:"required"`
 	Password string `json:"password" validate:"required"`
 }

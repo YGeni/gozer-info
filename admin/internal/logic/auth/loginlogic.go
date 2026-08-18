@@ -61,5 +61,5 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.CommonResponse, err
 	token := hex.EncodeToString(tokenHash[:])
 
 	logx.Infof("用户登录成功: username=%s, id=%d", user.Username, user.ID)
-	return biz.Success(&types.LoginRespData{Token: token}, "登录成功"), nil
+	return biz.Success(&types.LoginRespData{Token: token, Username: user.Username}, "登录成功"), nil
 }

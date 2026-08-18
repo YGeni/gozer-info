@@ -24,6 +24,15 @@
           </div>
         </div>
         <div class="header-right">
+          <div class="user-info">
+            <span class="user-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </span>
+            <span class="user-name">欢迎，{{ username }}</span>
+          </div>
           <div class="stat-card">
             <span class="stat-num">{{ filteredList.length }}</span>
             <span class="stat-label">资讯总数</span>
@@ -256,6 +265,9 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { addArticle, editArticle, delArticle } from '@/api/article'
+
+// ========== 当前登录用户 ==========
+const username = localStorage.getItem('username') || '游客'
 
 // ========== 本地数据（后端 list 接口未实现，先本地维护） ==========
 const newsList = ref([
@@ -627,7 +639,41 @@ async function handleDelete() {
 
 .header-right {
   display: flex;
+  align-items: center;
   gap: 14px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px 7px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+}
+
+.user-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(135deg, #00e5ff, #7c3aed 55%, #ec4899);
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.4);
+}
+
+.user-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.user-name {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .stat-card {

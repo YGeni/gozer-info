@@ -2,11 +2,12 @@ syntax = "v1"
 
 // ========== 登录模块 ==========
 type LoginReq {
-    Username string `json:"username" validate:"required"`
-    Password string `json:"password" validate:"required"`
+    Username string `json:"username,optional" form:"username,optional" validate:"required"`
+    Password string `json:"password,optional" form:"password,optional" validate:"required"`
 }
 type LoginRespData {
-    Token string `json:"token"`
+    Token    string `json:"token"`
+    Username string `json:"username"`
 }
 
 @server(

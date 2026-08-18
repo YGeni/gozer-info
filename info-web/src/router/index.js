@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LoginPage from '@/components/LoginPage.vue'
 import RegisterPage from '@/components/RegisterPage.vue'
-import Operation from '@/components/Operation.vue'
+import OperationPage from '@/components/OperationPage.vue'
 
 const routes = [
   {
@@ -17,7 +17,7 @@ const routes = [
   {
     path: '/operation',
     name: 'operation',
-    component: Operation
+    component: OperationPage
   }
 ]
 

@@ -25,11 +25,7 @@ type UserCreateReq {
 	Password string `json:"password" validate:"required"`
 }
 
-type LoginResp {
-	Token string `json:"token"`
-	UserName string `json:"username"`
-}
-
 type ChangePasswordReq {
 	Password string `json:"password" validate:"required"`
 }
+

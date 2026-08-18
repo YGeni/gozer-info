@@ -126,6 +126,7 @@
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
 import { login } from '@/api/user'
+import router from '@/router'
 
 // 表单数据
 const form = reactive({
@@ -211,6 +212,10 @@ async function handleLogin() {
       errorMsg.value = ''
       // 登录成功后可在此跳转, 例如: router.push('/dashboard')
       alert('登录成功！')
+      //保存token到本地存储，后面接口鉴权要用
+      localStorage.setItem("token", res.data.token)
+      localStorage.setItem("username",res.data.username)
+      router.push('/operation')
     } else {
       errorMsg.value = (res && res.message) || '登录失败，请稍后重试'
     }

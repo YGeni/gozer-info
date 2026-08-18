@@ -8,7 +8,6 @@ import (
 	model "gozero-info/admin/internal/model/gorm"
 
 	"github.com/zeromicro/go-zero/core/logx"
-	"github.com/zeromicro/go-zero/rest"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
@@ -17,8 +16,6 @@ type ServiceContext struct {
 	Config config.Config
 	//数据库连接
 	DB *gorm.DB
-	//JWT认证
-	Auth rest.RestConf
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -38,6 +35,5 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	return &ServiceContext{
 		Config: c,
 		DB:     dbClient,
-		Auth:   c.Auth,
 	}
 }

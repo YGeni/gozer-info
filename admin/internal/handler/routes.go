@@ -82,6 +82,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	server.AddRoutes(
 		[]rest.Route{
 			{
+				Method:  http.MethodPost,
+				Path:    "/add",
+				Handler: user.CreateUserHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/api/user"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
 				Method:  http.MethodGet,
 				Path:    "/:id",
 				Handler: user.GetUserHandler(serverCtx),
@@ -92,16 +103,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: user.DeleteUserHandler(serverCtx),
 			},
 			{
-				Method:  http.MethodPost,
-				Path:    "/add",
-				Handler: user.CreateUserHandler(serverCtx),
+				Method:  http.MethodPut,
+				Path:    "/change-password",
+				Handler: user.ChangePasswordHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodPut,
 				Path:    "/edit",
-				Handler: user.UpdateUserHandler(serverCtx),
+				Handler: user.EditUserHandler(serverCtx),
 			},
 		},
+		rest.WithJwt(serverCtx.Config.Auth.AccessSecret),
 		rest.WithPrefix("/api/user"),
 	)
 }

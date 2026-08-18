@@ -6,5 +6,5 @@ Mysql:
  DataSource: root:Root@administrator@tcp(127.0.0.1:3306)/gozeroinfo?charset=utf8mb4&parseTime=True&loc=Local
 
 Auth:
-  Secret: secret123456
-  Expire: 86400
+  AccessSecret: secret123456
+  AccessExpire: 86400

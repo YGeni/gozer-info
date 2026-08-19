@@ -1,10 +1,22 @@
 syntax = "v1"
 
 type ArticleCreateReq {
-    Title       string `json:"title" validate:"required"`
-    Description string `json:"desc"`
-    Pic         string `json:"pic"`
-    Content     string `json:"content" validate:"required"`
+    Id          int64     `json:"id,optional"`
+    Title       string    `json:"title" validate:"required"`
+    Description string    `json:"desc"`
+    Pic         string    `json:"pic"`
+    Content     string    `json:"content" validate:"required"`
+    CreatedAt   time.Time `json:"createdAt,optional"`
+}
+
+type ArticleListReq {
+    Page     int64 `json:"page,optional"`
+    PageSize int64 `json:"pageSize,optional"`
+}
+
+type ArticleListResp {
+    Total int64               `json:"total"`
+    List  []*ArticleCreateReq `json:"list"`
 }
 
 @server(
@@ -14,6 +26,9 @@ type ArticleCreateReq {
 service admin-api {
     @handler GetArticle
     get /:id (IdReq) returns (CommonResponse)
+
+    @handler ListArticle
+    get /list (ArticleListReq) returns (CommonResponse)
 
     @handler CreateArticle
     post /add (ArticleCreateReq) returns (CommonResponse)

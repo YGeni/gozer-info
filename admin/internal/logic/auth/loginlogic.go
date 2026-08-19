@@ -7,7 +7,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"time"
 
 	"gozero-info/admin/internal/biz"
@@ -15,6 +14,7 @@ import (
 	"gozero-info/admin/internal/svc"
 	"gozero-info/admin/internal/types"
 
+	"github.com/golang-jwt/jwt/v4"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -55,11 +55,27 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.CommonResponse, err
 		return biz.Error(biz.PasswordError), nil
 	}
 
-	// 签发 token（占位实现：基于账号+时间戳哈希；正式项目建议接入 go-zero JWT）
-	raw := fmt.Sprintf("%d-%s", time.Now().UnixNano(), user.Account)
-	tokenHash := sha256.Sum256([]byte(raw))
-	token := hex.EncodeToString(tokenHash[:])
+	// 签发 JWT，携带用户身份与角色
+	claims := jwt.MapClaims{
+		"uid":      user.ID,
+		"account":  user.Account,
+		"username": user.Username,
+		"role":     user.Role,
+		"iat":      time.Now().Unix(),
+		"exp":      time.Now().Add(time.Duration(l.svcCtx.Config.Auth.AccessExpire) * time.Second).Unix(),
+	}
+	tokenStr, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(l.svcCtx.Config.Auth.AccessSecret))
+	if err != nil {
+		logx.Errorf("签发 token 失败: %v", err)
+		return biz.Error(biz.SystemError), nil
+	}
 
-	logx.Infof("用户登录成功: account=%s, username=%s, id=%d", user.Account, user.Username, user.ID)
-	return biz.Success(&types.LoginRespData{Token: token, Account: user.Account, Username: user.Username}, "登录成功"), nil
+	logx.Infof("用户登录成功: account=%s, username=%s, id=%d, role=%s", user.Account, user.Username, user.ID, user.Role)
+
+	return biz.Success(&types.LoginRespData{
+		Token:    tokenStr,
+		Account:  user.Account,
+		Username: user.Username,
+		Role:     user.Role,
+	}, "登录成功"), nil
 }

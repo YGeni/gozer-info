@@ -6,6 +6,7 @@ package article
 import (
 	"context"
 
+	"gozero-info/admin/internal/biz"
 	"gozero-info/admin/internal/svc"
 	"gozero-info/admin/internal/types"
 
@@ -28,6 +29,10 @@ func NewDeleteArticleLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Del
 
 func (l *DeleteArticleLogic) DeleteArticle(req *types.IdReq) (resp *types.CommonResponse, err error) {
 	// todo: add your logic here and delete this line
+	if req.Id == 0 {
+		return biz.Error(biz.ArticleDeleteError), nil
+	}
+	l.svcCtx.DB.Delete(&types.ArticleCreateReq{}, req.Id)
 
-	return
+	return biz.Success("删除文件成功"), nil
 }

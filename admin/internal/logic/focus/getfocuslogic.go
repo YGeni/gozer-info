@@ -6,6 +6,8 @@ package focus
 import (
 	"context"
 
+	"gozero-info/admin/internal/biz"
+	model "gozero-info/admin/internal/model/gorm"
 	"gozero-info/admin/internal/svc"
 	"gozero-info/admin/internal/types"
 
@@ -27,7 +29,11 @@ func NewGetFocusLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetFocus
 }
 
 func (l *GetFocusLogic) GetFocus(req *types.IdReq) (resp *types.CommonResponse, err error) {
-	// todo: add your logic here and delete this line
+	var focus model.Focus
+	if err := l.svcCtx.DB.First(&focus, req.Id).Error; err != nil {
+		logx.Errorf("查询轮播图失败: id=%d, err=%v", req.Id, err)
+		return biz.Error(biz.DataNotExist), nil
+	}
 
-	return
+	return biz.Success(&focus), nil
 }

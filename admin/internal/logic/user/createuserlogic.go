@@ -48,10 +48,23 @@ func (l *CreateUserLogic) CreateUser(req *types.UserCreateReq) (resp *types.Comm
 
 	// 密码加盐哈希，避免明文存储
 	hash := sha256.Sum256([]byte("gozero-info-salt:" + req.Password))
+
+	// 角色：系统第一个注册的用户自动成为管理员，其余均为普通用户
+	role := model.RoleUser
+	var total int64
+	if err := l.svcCtx.DB.Model(&model.User{}).Count(&total).Error; err != nil {
+		logx.Errorf("查询用户总数失败: %v", err)
+		return biz.Error(biz.SystemError), nil
+	}
+	if total == 0 {
+		role = model.RoleAdmin
+	}
+
 	user := &model.User{
 		Account:  req.Account,
 		Username: req.Username,
 		Password: hex.EncodeToString(hash[:]),
+		Role:     role,
 	}
 
 	if err := l.svcCtx.DB.Create(user).Error; err != nil {

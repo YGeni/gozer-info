@@ -3,6 +3,7 @@
 const TOKEN_KEY = 'token'
 const ACCOUNT_KEY = 'account'
 const USERNAME_KEY = 'username'
+const ROLE_KEY = 'role'
 const LAST_ACTIVITY_KEY = 'last_activity'
 
 // 空闲超时时间（毫秒），默认 30 分钟无操作自动退出
@@ -22,11 +23,16 @@ export function getUsername() {
   return sessionStorage.getItem(USERNAME_KEY) || ''
 }
 
+export function getRole() {
+  return sessionStorage.getItem(ROLE_KEY) || ''
+}
+
 // 登录成功后写入凭证，并记录最后操作时间
-export function setLogin(token, account, username) {
+export function setLogin(token, account, username, role) {
   sessionStorage.setItem(TOKEN_KEY, token)
   sessionStorage.setItem(ACCOUNT_KEY, account || '')
   sessionStorage.setItem(USERNAME_KEY, username || '')
+  sessionStorage.setItem(ROLE_KEY, role || 'user')
   touch()
 }
 
@@ -35,6 +41,7 @@ export function clearLogin() {
   sessionStorage.removeItem(TOKEN_KEY)
   sessionStorage.removeItem(ACCOUNT_KEY)
   sessionStorage.removeItem(USERNAME_KEY)
+  sessionStorage.removeItem(ROLE_KEY)
   sessionStorage.removeItem(LAST_ACTIVITY_KEY)
 }
 

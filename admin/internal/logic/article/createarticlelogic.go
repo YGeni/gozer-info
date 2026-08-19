@@ -6,6 +6,7 @@ package article
 import (
 	"context"
 
+	"gozero-info/admin/internal/biz"
 	"gozero-info/admin/internal/svc"
 	"gozero-info/admin/internal/types"
 
@@ -28,6 +29,16 @@ func NewCreateArticleLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cre
 
 func (l *CreateArticleLogic) CreateArticle(req *types.ArticleCreateReq) (resp *types.CommonResponse, err error) {
 	// todo: add your logic here and delete this line
+	if req.Title == "" || req.Content == "" || req.Pic == "" || req.Description == "" {
+		return biz.Error(biz.ArticleIsNull), nil
+	}
+	article := &types.ArticleCreateReq{
+		Title:       req.Title,
+		Description: req.Description,
+		Pic:         req.Pic,
+		Content:     req.Content,
+	}
+	l.svcCtx.DB.Create(article)
 
-	return
+	return biz.Success(&article), nil
 }

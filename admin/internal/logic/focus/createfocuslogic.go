@@ -6,6 +6,8 @@ package focus
 import (
 	"context"
 
+	"gozero-info/admin/internal/biz"
+	model "gozero-info/admin/internal/model/gorm"
 	"gozero-info/admin/internal/svc"
 	"gozero-info/admin/internal/types"
 
@@ -27,7 +29,19 @@ func NewCreateFocusLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Creat
 }
 
 func (l *CreateFocusLogic) CreateFocus(req *types.FocusCreateReq) (resp *types.CommonResponse, err error) {
-	// todo: add your logic here and delete this line
+	if req.Title == "" || req.Pic == "" {
+		return biz.Error(biz.ParamError), nil
+	}
+	focus := &model.Focus{
+		Title:    req.Title,
+		Pic:      req.Pic,
+		Link:     req.Link,
+		Position: req.Position,
+	}
+	if err := l.svcCtx.DB.Create(focus).Error; err != nil {
+		logx.Errorf("新增轮播图失败: %v", err)
+		return biz.Error(biz.SystemError), nil
+	}
 
-	return
+	return biz.Success(focus), nil
 }

@@ -3,11 +3,25 @@
 
 package types
 
+import "time"
+
 type ArticleCreateReq struct {
-	Title       string `json:"title" validate:"required"`
-	Description string `json:"desc"`
-	Pic         string `json:"pic"`
-	Content     string `json:"content" validate:"required"`
+	Id          int64     `json:"id,optional"`
+	Title       string    `json:"title" validate:"required"`
+	Description string    `json:"desc"`
+	Pic         string    `json:"pic"`
+	Content     string    `json:"content" validate:"required"`
+	CreatedAt   time.Time `json:"createdAt,optional"`
+}
+
+type ArticleListReq struct {
+	Page     int64 `json:"page,optional"`
+	PageSize int64 `json:"pageSize,optional"`
+}
+
+type ArticleListResp struct {
+	Total int64               `json:"total"`
+	List  []*ArticleCreateReq `json:"list"`
 }
 
 type ChangePasswordReq struct {
@@ -29,6 +43,26 @@ type FocusCreateReq struct {
 	Position int    `json:"position"`
 }
 
+type FocusUpdateReq struct {
+	Id       int64  `json:"id" validate:"required"`
+	Title    string `json:"title" validate:"required"`
+	Pic      string `json:"pic" validate:"required"`
+	Link     string `json:"link"`
+	Position int    `json:"position"`
+}
+
+type FocusItem struct {
+	Id       int64  `json:"id"`
+	Title    string `json:"title"`
+	Pic      string `json:"pic"`
+	Link     string `json:"link"`
+	Position int    `json:"position"`
+}
+
+type FocusListResp struct {
+	List []*FocusItem `json:"list"`
+}
+
 type IdReq struct {
 	Id int64 `path:"id" validate:"required"`
 }
@@ -42,6 +76,7 @@ type LoginRespData struct {
 	Token    string `json:"token"`
 	Account  string `json:"account"`
 	Username string `json:"username"`
+	Role     string `json:"role"`
 }
 
 type UserCreateReq struct {

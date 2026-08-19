@@ -1,12 +1,19 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { getToken, isIdleExpired, clearLogin } from '@/utils/auth'
+import { getToken, getRole, isIdleExpired, clearLogin } from '@/utils/auth'
+import HomePage from '@/components/HomePage.vue'
 import LoginPage from '@/components/LoginPage.vue'
 import RegisterPage from '@/components/RegisterPage.vue'
 import OperationPage from '@/components/OperationPage.vue'
+import ArticleDetailPage from '@/components/ArticleDetailPage.vue'
 
 const routes = [
   {
     path: '/',
+    name: 'home',
+    component: HomePage
+  },
+  {
+    path: '/login',
     name: 'login',
     component: LoginPage
   },
@@ -14,6 +21,11 @@ const routes = [
     path: '/register',
     name: 'register',
     component: RegisterPage
+  },
+  {
+    path: '/detail/:id',
+    name: 'detail',
+    component: ArticleDetailPage
   },
   {
     path: '/operation',
@@ -27,10 +39,15 @@ const router = createRouter({
   routes
 })
 
-// 无需登录即可访问的白名单页面
-const WHITE_LIST = ['/', '/register']
+// 无需登录即可访问的公开页面
+const PUBLIC_PREFIX = ['/detail/']
+const PUBLIC_PATHS = ['/', '/login', '/register']
 
-// 全局路由守卫：未登录一律跳回登录页
+function isPublic(path) {
+  return PUBLIC_PATHS.includes(path) || PUBLIC_PREFIX.some(p => path.startsWith(p))
+}
+
+// 全局路由守卫：未登录一律跳登录页；管理页仅管理员可访问
 router.beforeEach((to, _from, next) => {
   // 超过空闲时限：先清除登录态，视为未登录
   if (getToken() && isIdleExpired()) {
@@ -38,22 +55,31 @@ router.beforeEach((to, _from, next) => {
   }
 
   const loggedIn = !!getToken()
+  const isAdmin = getRole() === 'admin'
 
   if (!loggedIn) {
-    // 未登录：只允许访问白名单（登录页/注册页），其余一律跳回登录页
-    if (WHITE_LIST.includes(to.path)) {
+    // 未登录：公开页可访问，其余跳登录页
+    if (isPublic(to.path)) {
       next()
     } else {
-      next('/')
+      next('/login')
     }
-  } else {
-    // 已登录：访问登录页/注册页时直接进入操作页
-    if (WHITE_LIST.includes(to.path)) {
-      next('/operation')
-    } else {
-      next()
-    }
+    return
   }
+
+  // 已登录：不再显示登录/注册页，直接回首页
+  if (to.path === '/login' || to.path === '/register') {
+    next('/')
+    return
+  }
+
+  // 管理后台：非管理员一律回首页
+  if (to.path === '/operation' && !isAdmin) {
+    next('/')
+    return
+  }
+
+  next()
 })
 
 export default router

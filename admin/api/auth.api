@@ -9,6 +9,7 @@ type LoginRespData {
     Token    string `json:"token"`
     Account  string `json:"account"`
     Username string `json:"username"`
+    Role     string `json:"role"`
 }
 
 @server(

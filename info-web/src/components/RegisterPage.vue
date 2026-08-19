@@ -169,7 +169,8 @@
         </transition>
       </form>
 
-      <p class="footer-tip">已有账号? <router-link to="/">立即登录</router-link></p>
+      <p class="footer-tip">已有账号? <router-link to="/login">立即登录</router-link></p>
+      <p class="footer-tip"><router-link to="/">← 返回首页</router-link></p>
     </div>
   </div>
 </template>
@@ -284,7 +285,8 @@ async function handleRegister() {
     })
     if (res && res.success) {
       errorMsg.value = ''
-      router.push('/')
+      alert('注册成功，请登录')
+      router.push('/login')
     } else {
       errorMsg.value = (res && res.message) || '注册失败，请稍后重试'
     }

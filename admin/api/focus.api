@@ -7,11 +7,35 @@ type FocusCreateReq {
     Link     string `json:"link"`
     Position int    `json:"position"`
 }
+
+type FocusUpdateReq {
+    Id       int64  `json:"id" validate:"required"`
+    Title    string `json:"title" validate:"required"`
+    Pic      string `json:"pic" validate:"required"`
+    Link     string `json:"link"`
+    Position int    `json:"position"`
+}
+
+type FocusItem {
+    Id       int64  `json:"id"`
+    Title    string `json:"title"`
+    Pic      string `json:"pic"`
+    Link     string `json:"link"`
+    Position int    `json:"position"`
+}
+
+type FocusListResp {
+    List []*FocusItem `json:"list"`
+}
 @server(
     group: focus
     prefix: /api/focus
 )
 service admin-api {
+    // 轮播图列表（前台展示，无需登录）
+    @handler ListFocus
+    get /list returns (CommonResponse)
+
     @handler GetFocus
     get /:id (IdReq) returns (CommonResponse)
 
@@ -19,7 +43,7 @@ service admin-api {
     post /addFocus (FocusCreateReq) returns (CommonResponse)
 
     @handler UpdateFocus
-    put /edit (FocusCreateReq) returns (CommonResponse)
+    put /edit (FocusUpdateReq) returns (CommonResponse)
 
     @handler DeleteFocus
     delete /:id (IdReq) returns (CommonResponse)

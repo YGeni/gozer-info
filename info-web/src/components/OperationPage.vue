@@ -19,8 +19,8 @@
             </svg>
           </div>
           <div class="title-wrap">
-            <h1>新闻资讯管理</h1>
-            <p>News Management Center</p>
+            <h1>{{ activeTab === 'news' ? '新闻资讯管理' : '轮播图管理' }}</h1>
+            <p>{{ activeTab === 'news' ? 'News Management Center' : 'Banner Management Center' }}</p>
           </div>
         </div>
         <div class="header-right">
@@ -57,16 +57,43 @@
             </transition>
           </div>
           <div class="stat-card">
-            <span class="stat-num">{{ filteredList.length }}</span>
-            <span class="stat-label">资讯总数</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-num">{{ publishedCount }}</span>
-            <span class="stat-label">已发布</span>
+            <span class="stat-num">{{ activeTab === 'news' ? filteredList.length : focusList.length }}</span>
+            <span class="stat-label">{{ activeTab === 'news' ? '资讯总数' : '轮播图总数' }}</span>
           </div>
         </div>
       </header>
 
+      <!-- ========== Tab 切换 ========== -->
+      <div class="tab-bar">
+        <button
+          type="button"
+          class="tab-btn"
+          :class="{ active: activeTab === 'news' }"
+          @click="activeTab = 'news'"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+          资讯管理
+        </button>
+        <button
+          type="button"
+          class="tab-btn"
+          :class="{ active: activeTab === 'focus' }"
+          @click="activeTab = 'focus'"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          轮播图管理
+        </button>
+      </div>
+
+      <!-- ========== 资讯管理区 ========== -->
+      <div v-if="activeTab === 'news'">
       <!-- ========== 工具栏 ========== -->
       <div class="toolbar">
         <div class="search-wrap" :class="{ 'is-focused': searchFocused }">
@@ -93,14 +120,18 @@
 
       <!-- ========== 新闻列表 ========== -->
       <transition name="fade">
-        <div v-if="filteredList.length" class="news-list">
+        <div v-if="loading" class="empty-state">
+          <span class="spinner"></span>
+          <p>加载中...</p>
+        </div>
+        <div v-else-if="filteredList.length" class="news-list">
           <article
             v-for="item in filteredList"
             :key="item.id"
             class="news-card"
           >
             <div class="card-cover" :style="coverStyle(item)">
-              <span class="cover-tag">{{ item.published ? '已发布' : '草稿' }}</span>
+              <span class="cover-tag">资讯</span>
             </div>
             <div class="card-body">
               <h3 class="card-title" @click="openDetail(item)">{{ item.title }}</h3>
@@ -111,7 +142,7 @@
                     <circle cx="12" cy="12" r="10"></circle>
                     <polyline points="12 6 12 12 16 14"></polyline>
                   </svg>
-                  {{ item.time }}
+                  {{ formatTime(item.createdAt) || '未知时间' }}
                 </span>
               </div>
               <div class="card-actions">
@@ -149,11 +180,70 @@
           <p>{{ keyword ? '没有找到匹配的资讯' : '暂无资讯，点击"新增资讯"开始创建' }}</p>
         </div>
       </transition>
+      </div><!-- /资讯管理区 -->
+
+      <!-- ========== 轮播图管理区 ========== -->
+      <div v-if="activeTab === 'focus'">
+        <div class="toolbar">
+          <p class="focus-tip">维护首页顶部轮播图，保存后前台立即生效</p>
+          <button class="add-btn" type="button" @click="openFocusCreate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            新增轮播图
+          </button>
+        </div>
+
+        <transition name="fade">
+          <div v-if="focusLoading" class="empty-state">
+            <span class="spinner"></span>
+            <p>加载中...</p>
+          </div>
+          <div v-else-if="sortedFocusList.length" class="focus-list">
+            <div v-for="item in sortedFocusList" :key="item.id" class="focus-card">
+              <div class="focus-thumb" :style="focusThumbStyle(item)">
+                <span v-if="!item.pic" class="focus-thumb-empty">无图</span>
+              </div>
+              <div class="focus-info">
+                <div class="focus-title-row">
+                  <h3 class="focus-title" :title="item.title">{{ item.title }}</h3>
+                  <span class="focus-pos">第 {{ item.position || 0 }} 张</span>
+                </div>
+                <p class="focus-link" :title="item.link || ''">{{ item.link || '未设置跳转链接' }}</p>
+              </div>
+              <div class="focus-actions">
+                <button class="act-btn edit" type="button" @click="openFocusEdit(item)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                  </svg>
+                  编辑
+                </button>
+                <button class="act-btn del" type="button" @click="openFocusDelete(item)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  </svg>
+                  删除
+                </button>
+              </div>
+            </div>
+          </div>
+          <div v-else class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <p>暂无轮播图，点击"新增轮播图"开始创建</p>
+          </div>
+        </transition>
+      </div><!-- /轮播图管理区 -->
 
       <!-- ========== 底部同步提示 ========== -->
       <p class="sync-tip">
         <span class="dot"></span>
-        数据保存于本地演示缓存，后端 article 接口待实现后自动同步
+        数据与后端数据库实时同步
       </p>
     </div>
 
@@ -204,7 +294,7 @@
                 id="f-desc"
                 v-model="form.desc"
                 rows="2"
-                maxlength="100"
+                maxlength="200"
                 placeholder="一句话概括资讯内容（可选）"
                 @input="errors.desc = ''"
               ></textarea>
@@ -252,7 +342,7 @@
           <div v-if="detailModal.item" class="detail-body">
             <div class="detail-cover" :style="coverStyle(detailModal.item)"></div>
             <h3 class="detail-title">{{ detailModal.item.title }}</h3>
-            <p class="detail-meta">{{ detailModal.item.time }}</p>
+            <p class="detail-meta">{{ formatTime(detailModal.item.createdAt) || '未知时间' }}</p>
             <p class="detail-desc">{{ detailModal.item.desc || '暂无摘要' }}</p>
             <div class="detail-content">{{ detailModal.item.content }}</div>
           </div>
@@ -338,6 +428,114 @@
       </div>
     </transition>
 
+    <!-- ========== 轮播图新增 / 编辑弹窗 ========== -->
+    <transition name="modal">
+      <div v-if="focusFormModal.visible" class="modal-mask" @click.self="closeFocusForm">
+        <div class="modal-panel form-panel">
+          <div class="modal-header">
+            <h2>{{ focusFormModal.isEdit ? '编辑轮播图' : '新增轮播图' }}</h2>
+            <button class="modal-close" type="button" @click="closeFocusForm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <form class="modal-body" @submit.prevent="handleFocusSave">
+            <div class="form-field">
+              <label for="fz-title">标题 <em>*</em></label>
+              <input
+                id="fz-title"
+                v-model="focusForm.title"
+                type="text"
+                maxlength="50"
+                placeholder="请输入轮播图标题"
+                :class="{ 'is-error': focusErrors.title }"
+                @input="focusErrors.title = ''"
+              />
+              <p v-if="focusErrors.title" class="field-error">{{ focusErrors.title }}</p>
+            </div>
+
+            <div class="form-field">
+              <label for="fz-pic">图片 URL <em>*</em></label>
+              <input
+                id="fz-pic"
+                v-model="focusForm.pic"
+                type="text"
+                placeholder="请输入图片地址（http(s):// 开头）"
+                :class="{ 'is-error': focusErrors.pic }"
+                @input="focusErrors.pic = ''"
+              />
+              <p v-if="focusErrors.pic" class="field-error">{{ focusErrors.pic }}</p>
+              <div v-if="focusForm.pic" class="pic-preview">
+                <img :src="focusForm.pic" alt="预览" @error="previewFailed = true" @load="previewFailed = false" />
+                <span v-if="previewFailed" class="pic-preview-fail">图片加载失败，请检查 URL</span>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="fz-link">跳转链接</label>
+              <input
+                id="fz-link"
+                v-model="focusForm.link"
+                type="text"
+                placeholder="点击轮播图跳转的地址（可选）"
+                :class="{ 'is-error': focusErrors.link }"
+                @input="focusErrors.link = ''"
+              />
+              <p v-if="focusErrors.link" class="field-error">{{ focusErrors.link }}</p>
+            </div>
+
+            <div class="form-field">
+              <label for="fz-position">排序</label>
+              <input
+                id="fz-position"
+                v-model="focusForm.position"
+                type="number"
+                min="0"
+                placeholder="数字越小越靠前（可选）"
+                :class="{ 'is-error': focusErrors.position }"
+                @input="focusErrors.position = ''"
+              />
+              <p v-if="focusErrors.position" class="field-error">{{ focusErrors.position }}</p>
+            </div>
+
+            <div class="form-footer">
+              <button class="btn-cancel" type="button" @click="closeFocusForm">取消</button>
+              <button class="btn-save" type="submit" :disabled="focusSaving">
+                <span v-if="focusSaving" class="spinner"></span>
+                {{ focusSaving ? '保存中...' : '保存' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </transition>
+
+    <!-- ========== 轮播图删除确认弹窗 ========== -->
+    <transition name="modal">
+      <div v-if="focusDeleteModal.visible" class="modal-mask" @click.self="focusDeleteModal.visible = false">
+        <div class="modal-panel confirm-panel">
+          <div class="confirm-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <h2>确认删除</h2>
+          <p>确定要删除轮播图「{{ focusDeleteModal.item ? focusDeleteModal.item.title : '' }}」吗？此操作不可撤销。</p>
+          <div class="confirm-actions">
+            <button class="btn-cancel" type="button" @click="focusDeleteModal.visible = false">取消</button>
+            <button class="btn-danger" type="button" :disabled="focusDeleting" @click="handleFocusDelete">
+              {{ focusDeleting ? '删除中...' : '确认删除' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </transition>
+
     <!-- ========== 轻提示 ========== -->
     <transition name="fade">
       <div v-if="toast.visible" class="toast" :class="toast.type">
@@ -359,7 +557,8 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import { addArticle, editArticle, delArticle } from '@/api/article'
+import { getArticleList, addArticle, editArticle, delArticle } from '@/api/article'
+import { getFocusList, addFocus, editFocus, delFocus } from '@/api/focus'
 import { changePassword } from '@/api/user'
 import { getUsername, getAccount, clearLogin } from '@/utils/auth'
 
@@ -368,39 +567,28 @@ const router = useRouter()
 // ========== 当前登录用户 ==========
 const username = getUsername() || '游客'
 
-// ========== 本地数据（后端 list 接口未实现，先本地维护） ==========
-const newsList = ref([
-  {
-    id: 1,
-    title: 'Go-Zero 微服务框架发布 1.7 版本',
-    desc: '新版本优化了服务治理能力，提升整体性能与稳定性。',
-    content:
-      'Go-Zero 微服务框架正式发布 1.7 版本。本次更新主要优化了服务治理、链路追踪与日志采集能力，同时修复了多个已知问题，整体性能得到显著提升，欢迎开发者升级体验。',
-    pic: '',
-    time: '2026-08-15 10:24',
-    published: true
-  },
-  {
-    id: 2,
-    title: '前端工程化实践：Vue3 + Vite 构建优化',
-    desc: '从构建速度、包体积、开发体验三个维度分享优化实践。',
-    content:
-      '本文从构建速度、包体积与开发体验三个维度，分享了 Vue3 + Vite 项目的工程化优化实践，包括依赖预构建、路由懒加载、按需引入等常用手段，帮助团队提升研发效率。',
-    pic: '',
-    time: '2026-08-14 16:40',
-    published: true
-  },
-  {
-    id: 3,
-    title: '数据库索引优化最佳实践',
-    desc: '浅谈 MySQL 索引设计原则与常见误区。',
-    content:
-      '索引是数据库性能优化的核心手段之一。本文浅谈 MySQL 索引设计的基本原则，包括最左前缀、覆盖索引、索引下推等概念，并列举了几种常见的索引误用场景。',
-    pic: '',
-    time: '2026-08-12 09:15',
-    published: false
+// ========== Tab 切换（资讯 / 轮播图） ==========
+const activeTab = ref('news')
+
+// ========== 文章数据（来自后端接口） ==========
+const newsList = ref([])
+const loading = ref(false)
+
+async function loadList() {
+  loading.value = true
+  try {
+    const res = await getArticleList()
+    if (res && res.success) {
+      newsList.value = (res.data && res.data.list) || []
+    } else {
+      showToast((res && res.message) || '资讯加载失败', 'error')
+    }
+  } catch (e) {
+    showToast('网络异常，请稍后重试', 'error')
+  } finally {
+    loading.value = false
   }
-])
+}
 
 // ========== 搜索 ==========
 const keyword = ref('')
@@ -413,8 +601,6 @@ const filteredList = computed(() => {
     item => item.title.toLowerCase().includes(kw) || (item.desc || '').toLowerCase().includes(kw)
   )
 })
-
-const publishedCount = computed(() => newsList.value.filter(item => item.published).length)
 
 // ========== 封面：有图用图，无图用渐变色 ==========
 const COVER_GRADIENTS = [
@@ -492,8 +678,10 @@ function closeForm() {
   formModal.visible = false
 }
 
-function now() {
-  const d = new Date()
+function formatTime(t) {
+  if (!t) return ''
+  const d = new Date(t)
+  if (isNaN(d.getTime())) return ''
   const p = n => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
@@ -503,7 +691,7 @@ async function handleSave() {
   // 校验
   errors.title = form.title.trim() ? '' : '请输入标题'
   errors.pic = form.pic && !/^https?:\/\//.test(form.pic.trim()) ? '图片地址需以 http(s):// 开头' : ''
-  errors.desc = form.desc.length > 100 ? '摘要不能超过 100 字' : ''
+  errors.desc = form.desc.length > 200 ? '摘要不能超过 200 字' : ''
   errors.content = form.content.trim() ? '' : '请输入正文内容'
   if (errors.title || errors.pic || errors.desc || errors.content) return
 
@@ -515,32 +703,32 @@ async function handleSave() {
     content: form.content.trim()
   }
 
-  // 调后端接口（后端未实现时 catch 兜底，不阻断本地演示）
-  const apiCall = formModal.isEdit ? editArticle({ ...payload, id: formModal.editingId }) : addArticle(payload)
   try {
-    await apiCall
-  } catch (e) {
-    // 后端接口未实现时忽略，本地数据照常更新
-  }
-
-  if (formModal.isEdit) {
-    const target = newsList.value.find(item => item.id === formModal.editingId)
-    if (target) {
-      target.title = payload.title
-      target.pic = payload.pic
-      target.desc = payload.desc
-      target.content = payload.content
+    if (formModal.isEdit) {
+      const res = await editArticle({ ...payload, id: formModal.editingId })
+      if (res && res.success) {
+        const target = newsList.value.find(item => item.id === formModal.editingId)
+        if (target) Object.assign(target, payload)
+        formModal.visible = false
+        showToast('更新成功')
+      } else {
+        showToast((res && res.message) || '更新失败，请重试', 'error')
+      }
+    } else {
+      const res = await addArticle(payload)
+      if (res && res.success) {
+        formModal.visible = false
+        await loadList()
+        showToast('新增成功')
+      } else {
+        showToast((res && res.message) || '新增失败，请重试', 'error')
+      }
     }
-  } else {
-    newsList.value.unshift({
-      id: Date.now(),
-      ...payload,
-      time: now(),
-      published: false
-    })
+  } catch (e) {
+    showToast('网络异常，请稍后重试', 'error')
+  } finally {
+    saving.value = false
   }
-  saving.value = false
-  formModal.visible = false
 }
 
 // ========== 详情 ==========
@@ -570,14 +758,201 @@ function openDelete(item) {
 async function handleDelete() {
   if (deleting.value || !deleteModal.item) return
   deleting.value = true
+  const target = deleteModal.item
   try {
-    await delArticle(deleteModal.item.id)
+    const res = await delArticle(target.id)
+    if (res && res.success) {
+      newsList.value = newsList.value.filter(item => item.id !== target.id)
+      deleteModal.visible = false
+      showToast('删除成功')
+    } else {
+      deleteModal.visible = false
+      showToast((res && res.message) || '删除失败，请重试', 'error')
+    }
   } catch (e) {
-    // 后端接口未实现时忽略，本地数据照常更新
+    deleteModal.visible = false
+    showToast('网络异常，请稍后重试', 'error')
+  } finally {
+    deleting.value = false
   }
-  newsList.value = newsList.value.filter(item => item.id !== deleteModal.item.id)
-  deleting.value = false
-  deleteModal.visible = false
+}
+
+// ========== 轮播图数据（来自后端接口） ==========
+const focusList = ref([])
+const focusLoading = ref(false)
+
+async function loadFocusList() {
+  focusLoading.value = true
+  try {
+    const res = await getFocusList()
+    if (res && res.success) {
+      focusList.value = (res.data && res.data.list) || []
+    } else {
+      showToast((res && res.message) || '轮播图加载失败', 'error')
+    }
+  } catch (e) {
+    showToast('网络异常，请稍后重试', 'error')
+  } finally {
+    focusLoading.value = false
+  }
+}
+
+// 按排序字段（position）升序排列
+const sortedFocusList = computed(() => {
+  return [...focusList.value].sort((a, b) => (a.position || 0) - (b.position || 0))
+})
+
+function focusThumbStyle(item) {
+  if (item.pic) {
+    return {
+      backgroundImage: `url(${item.pic})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center'
+    }
+  }
+  return {
+    background: 'linear-gradient(135deg, #00e5ff, #7c3aed)',
+    backgroundSize: 'cover',
+    backgroundPosition: 'center'
+  }
+}
+
+// ========== 轮播图新增 / 编辑 ==========
+const focusFormModal = reactive({
+  visible: false,
+  isEdit: false,
+  editingId: null
+})
+
+const focusForm = reactive({
+  title: '',
+  pic: '',
+  link: '',
+  position: 0
+})
+
+const focusErrors = reactive({
+  title: '',
+  pic: '',
+  link: '',
+  position: ''
+})
+
+const previewFailed = ref(false)
+const focusSaving = ref(false)
+
+function resetFocusForm() {
+  focusForm.title = ''
+  focusForm.pic = ''
+  focusForm.link = ''
+  focusForm.position = 0
+  focusErrors.title = ''
+  focusErrors.pic = ''
+  focusErrors.link = ''
+  focusErrors.position = ''
+  previewFailed.value = false
+}
+
+function openFocusCreate() {
+  resetFocusForm()
+  focusFormModal.isEdit = false
+  focusFormModal.editingId = null
+  focusFormModal.visible = true
+}
+
+function openFocusEdit(item) {
+  resetFocusForm()
+  focusFormModal.isEdit = true
+  focusFormModal.editingId = item.id
+  focusForm.title = item.title
+  focusForm.pic = item.pic || ''
+  focusForm.link = item.link || ''
+  focusForm.position = item.position || 0
+  focusFormModal.visible = true
+}
+
+function closeFocusForm() {
+  if (focusSaving.value) return
+  focusFormModal.visible = false
+}
+
+async function handleFocusSave() {
+  if (focusSaving.value) return
+  focusErrors.title = focusForm.title.trim() ? '' : '请输入标题'
+  focusErrors.pic = focusForm.pic.trim() ? (/^https?:\/\//.test(focusForm.pic.trim()) ? '' : '图片地址需以 http(s):// 开头') : '请输入图片地址'
+  focusErrors.link = focusForm.link.trim() && !/^https?:\/\//.test(focusForm.link.trim()) ? '链接需以 http(s):// 开头' : ''
+  focusErrors.position = String(focusForm.position).trim() !== '' && (Number(focusForm.position) < 0 || Number.isNaN(Number(focusForm.position))) ? '排序不能为负数' : ''
+  if (focusErrors.title || focusErrors.pic || focusErrors.link || focusErrors.position) return
+
+  focusSaving.value = true
+  const payload = {
+    title: focusForm.title.trim(),
+    pic: focusForm.pic.trim(),
+    link: focusForm.link.trim(),
+    position: Number(focusForm.position) || 0
+  }
+
+  try {
+    if (focusFormModal.isEdit) {
+      const res = await editFocus({ ...payload, id: focusFormModal.editingId })
+      if (res && res.success) {
+        const target = focusList.value.find(item => item.id === focusFormModal.editingId)
+        if (target) Object.assign(target, payload)
+        focusFormModal.visible = false
+        showToast('更新成功')
+      } else {
+        showToast((res && res.message) || '更新失败，请重试', 'error')
+      }
+    } else {
+      const res = await addFocus(payload)
+      if (res && res.success) {
+        focusFormModal.visible = false
+        await loadFocusList()
+        showToast('新增成功')
+      } else {
+        showToast((res && res.message) || '新增失败，请重试', 'error')
+      }
+    }
+  } catch (e) {
+    showToast('网络异常，请稍后重试', 'error')
+  } finally {
+    focusSaving.value = false
+  }
+}
+
+// ========== 轮播图删除 ==========
+const focusDeleteModal = reactive({
+  visible: false,
+  item: null
+})
+
+const focusDeleting = ref(false)
+
+function openFocusDelete(item) {
+  focusDeleteModal.item = item
+  focusDeleteModal.visible = true
+}
+
+async function handleFocusDelete() {
+  if (focusDeleting.value || !focusDeleteModal.item) return
+  focusDeleting.value = true
+  const target = focusDeleteModal.item
+  try {
+    const res = await delFocus(target.id)
+    if (res && res.success) {
+      focusList.value = focusList.value.filter(item => item.id !== target.id)
+      focusDeleteModal.visible = false
+      showToast('删除成功')
+    } else {
+      focusDeleteModal.visible = false
+      showToast((res && res.message) || '删除失败，请重试', 'error')
+    }
+  } catch (e) {
+    focusDeleteModal.visible = false
+    showToast('网络异常，请稍后重试', 'error')
+  } finally {
+    focusDeleting.value = false
+  }
 }
 
 // ========== 用户菜单（修改密码 / 退出登录） ==========
@@ -587,7 +962,11 @@ function onDocClick() {
   menuOpen.value = false
 }
 
-onMounted(() => document.addEventListener('click', onDocClick))
+onMounted(() => {
+  document.addEventListener('click', onDocClick)
+  loadList()
+  loadFocusList()
+})
 onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
 function toggleMenu() {
@@ -1621,6 +2000,169 @@ function showToast(msg, type = 'success') {
   opacity: 0;
 }
 
+/* ========== Tab 切换 ========== */
+.tab-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.tab-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.tab-btn:hover:not(.active) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tab-btn.active {
+  color: #fff;
+  background: linear-gradient(120deg, #00e5ff, #7c3aed);
+  border-color: transparent;
+  box-shadow: 0 8px 22px rgba(124, 58, 237, 0.4);
+}
+
+/* ========== 轮播图管理 ========== */
+.focus-tip {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.focus-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.focus-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  animation: card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.focus-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(0, 229, 255, 0.4);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45), 0 0 30px rgba(0, 229, 255, 0.08);
+}
+
+.focus-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 150px;
+  height: 84px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: linear-gradient(135deg, #00e5ff, #7c3aed);
+}
+
+.focus-thumb-empty {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.focus-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.focus-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.focus-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-pos {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  color: #00e5ff;
+  background: rgba(0, 229, 255, 0.12);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+}
+
+.focus-link {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* 轮播图图片预览 */
+.pic-preview {
+  position: relative;
+  margin-top: 10px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pic-preview img {
+  display: block;
+  width: 100%;
+  max-height: 140px;
+  object-fit: cover;
+}
+
+.pic-preview-fail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #ff8fa3;
+  background: rgba(0, 0, 0, 0.6);
+}
+
 /* ========== 响应式 ========== */
 @media (max-width: 720px) {
   .op-container {
@@ -1646,6 +2188,20 @@ function showToast(msg, type = 'success') {
 
   .search-wrap {
     max-width: none;
+  }
+
+  .tab-bar {
+    flex-wrap: wrap;
+  }
+
+  .focus-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .focus-thumb {
+    width: 100%;
+    height: 160px;
   }
 }
 </style>

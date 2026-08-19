@@ -6,6 +6,8 @@ package focus
 import (
 	"context"
 
+	"gozero-info/admin/internal/biz"
+	model "gozero-info/admin/internal/model/gorm"
 	"gozero-info/admin/internal/svc"
 	"gozero-info/admin/internal/types"
 
@@ -26,8 +28,30 @@ func NewUpdateFocusLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Updat
 	}
 }
 
-func (l *UpdateFocusLogic) UpdateFocus(req *types.FocusCreateReq) (resp *types.CommonResponse, err error) {
-	// todo: add your logic here and delete this line
+func (l *UpdateFocusLogic) UpdateFocus(req *types.FocusUpdateReq) (resp *types.CommonResponse, err error) {
+	if req.Title == "" || req.Pic == "" {
+		return biz.Error(biz.ParamError), nil
+	}
+	// 先确认记录存在
+	var exists int64
+	if err := l.svcCtx.DB.Model(&model.Focus{}).Where("id = ?", req.Id).Count(&exists).Error; err != nil {
+		logx.Errorf("检查轮播图失败: id=%d, err=%v", req.Id, err)
+		return biz.Error(biz.SystemError), nil
+	}
+	if exists == 0 {
+		return biz.Error(biz.DataNotExist), nil
+	}
 
-	return
+	updates := map[string]interface{}{
+		"title":    req.Title,
+		"pic":      req.Pic,
+		"link":     req.Link,
+		"position": req.Position,
+	}
+	if err := l.svcCtx.DB.Model(&model.Focus{}).Where("id = ?", req.Id).Updates(updates).Error; err != nil {
+		logx.Errorf("更新轮播图失败: id=%d, err=%v", req.Id, err)
+		return biz.Error(biz.SystemError), nil
+	}
+
+	return biz.Success(nil, "更新成功"), nil
 }

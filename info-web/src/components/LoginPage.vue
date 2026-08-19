@@ -119,6 +119,7 @@
       </form>
 
       <p class="footer-tip">还没有账号? <router-link to="/register">立即注册</router-link></p>
+      <p class="footer-tip"><router-link to="/">← 返回首页</router-link></p>
     </div>
   </div>
 </template>
@@ -126,8 +127,8 @@
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
 import { login } from '@/api/user'
-import router from '@/router'
 import { setLogin } from '@/utils/auth'
+import router from '@/router'
 
 // 表单数据
 const form = reactive({
@@ -204,7 +205,7 @@ async function handleLogin() {
     if (res && res.success) {
       if (res.data && res.data.token) {
         // 保存登录凭证（sessionStorage，关闭浏览器即失效）
-        setLogin(res.data.token, res.data.account, res.data.username)
+        setLogin(res.data.token, res.data.account, res.data.username, res.data.role)
         if (remember.value) {
           localStorage.setItem('remember_account', form.account)
         } else {
@@ -212,9 +213,9 @@ async function handleLogin() {
         }
       }
       errorMsg.value = ''
-      // 登录成功后可在此跳转, 例如: router.push('/dashboard')
       alert('登录成功！')
-      router.push('/operation')
+      // 管理员进入管理后台，普通用户回到前台首页
+      router.push(res.data && res.data.role === 'admin' ? '/operation' : '/')
     } else {
       errorMsg.value = (res && res.message) || '登录失败，请稍后重试'
     }

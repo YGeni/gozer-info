@@ -6,6 +6,8 @@ package focus
 import (
 	"context"
 
+	"gozero-info/admin/internal/biz"
+	model "gozero-info/admin/internal/model/gorm"
 	"gozero-info/admin/internal/svc"
 	"gozero-info/admin/internal/types"
 
@@ -27,7 +29,14 @@ func NewDeleteFocusLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Delet
 }
 
 func (l *DeleteFocusLogic) DeleteFocus(req *types.IdReq) (resp *types.CommonResponse, err error) {
-	// todo: add your logic here and delete this line
+	result := l.svcCtx.DB.Delete(&model.Focus{}, req.Id)
+	if result.Error != nil {
+		logx.Errorf("删除轮播图失败: id=%d, err=%v", req.Id, result.Error)
+		return biz.Error(biz.SystemError), nil
+	}
+	if result.RowsAffected == 0 {
+		return biz.Error(biz.DataNotExist), nil
+	}
 
-	return
+	return biz.Success(nil, "删除成功"), nil
 }
